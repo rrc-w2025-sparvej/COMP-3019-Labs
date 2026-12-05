@@ -10,8 +10,7 @@ export type Department = {
   name: string;
 };
 
-const API_URL = "http://localhost:3001/api/employees";
-
+const API_URL = `${import.meta.env.VITE_API_URL}/api/employees`;
 export const employeeRepo = {
   // Get all employees from the back-end
   async getEmployees(): Promise<Employee[]> {
@@ -50,14 +49,16 @@ export const employeeRepo = {
     return response.json();
   },
 
-  // Create an employee through the back-end
+  // Create an employee using Clerk authentication
   async createEmployee(
-    employee: Omit<Employee, "id">
+    employee: Omit<Employee, "id">,
+    token: string
   ): Promise<Employee> {
     const response = await fetch(API_URL, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify(employee),
     });
@@ -70,6 +71,7 @@ export const employeeRepo = {
         result.errors?.lastName ||
         result.errors?.departmentId ||
         result.errors?.general ||
+        result.message ||
         "Failed to create employee."
       );
     }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import EmployeeForm from "./EmployeeForm";
 import { employeeService } from "../../services/employeeService";
+import { Show, SignInButton } from "@clerk/react";
 import type {
   Employee,
   Department,
@@ -31,12 +32,10 @@ function EmployeeDirectory() {
     }
   };
 
-  // Load data when the page opens
   useEffect(() => {
     void loadData();
   }, []);
 
-  // Refresh the list after adding an employee
   const refreshEmployees = () => {
     void loadData();
   };
@@ -45,7 +44,29 @@ function EmployeeDirectory() {
     <main>
       <h2>Employee Directory</h2>
 
-      <EmployeeForm onEmployeeAdded={refreshEmployees} />
+      {/* Show employee form only to logged-in users */}
+      <Show when="signed-in">
+        <EmployeeForm onEmployeeAdded={refreshEmployees} />
+      </Show>
+
+      {/* Display login prompt to logged-out users */}
+      <Show when="signed-out">
+        <section
+          style={{
+            border: "1px solid #ccc",
+            padding: "20px",
+            borderRadius: "8px",
+            marginBottom: "20px",
+          }}
+        >
+          <h3>Add Employee</h3>
+          <p>Please sign in to add a new employee.</p>
+
+          <SignInButton mode="modal">
+            <button>Sign In</button>
+          </SignInButton>
+        </section>
+      </Show>
 
       {loading && <p>Loading employees...</p>}
 

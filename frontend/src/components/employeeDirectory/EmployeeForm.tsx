@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
+import { useAuth } from "@clerk/react";
 import { useFormInput } from "../../hooks/useFormInput";
 import { employeeService } from "../../services/employeeService";
 import type { Department } from "../../repositories/employeeRepo";
@@ -9,6 +10,8 @@ type EmployeeFormProps = {
 };
 
 function EmployeeForm({ onEmployeeAdded }: EmployeeFormProps) {
+  const { getToken } = useAuth();
+
   const firstName = useFormInput("");
   const lastName = useFormInput("");
   const department = useFormInput("");
@@ -60,12 +63,23 @@ function EmployeeForm({ onEmployeeAdded }: EmployeeFormProps) {
     setSubmitting(true);
 
     try {
-      // Send employee data to the Express API
-      const result = await employeeService.createEmployee({
-        firstName: firstName.value,
-        lastName: lastName.value,
-        departmentId: Number(department.value),
-      });
+      // Retrieve the Clerk authentication token
+      const token = await getToken();
+
+      if (!token) {
+        setError("Please sign in to add an employee.");
+        return;
+      }
+
+      // Send employee data and authentication token
+      const result = await employeeService.createEmployee(
+        {
+          firstName: firstName.value,
+          lastName: lastName.value,
+          departmentId: Number(department.value),
+        },
+        token
+      );
 
       if (!result.success) {
         firstName.setMessage(result.errors?.firstName ?? "");

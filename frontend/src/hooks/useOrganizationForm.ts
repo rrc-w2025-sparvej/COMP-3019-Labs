@@ -1,8 +1,11 @@
 import type { FormEvent } from "react";
+import { useAuth } from "@clerk/react";
 import { useFormInput } from "./useFormInput";
 import { organizationService } from "../services/organizationService";
 
 export function useOrganizationForm(onPersonAdded: () => void) {
+  const { getToken } = useAuth();
+
   const firstName = useFormInput("");
   const lastName = useFormInput("");
   const role = useFormInput("");
@@ -28,27 +31,40 @@ export function useOrganizationForm(onPersonAdded: () => void) {
       return;
     }
 
-    // Ask the service to create the person
-    const result = await organizationService.createPerson(
-      firstName.value,
-      lastName.value,
-      role.value
-    );
+    try {
+      // Retrieve the Clerk authentication token
+      const token = await getToken();
 
-    // Show errors returned by the service
-    if (!result.success) {
-      firstName.setMessage(result.errors?.firstName ?? "");
-      role.setMessage(result.errors?.role ?? "");
-      return;
+      if (!token) {
+        role.setMessage("Please sign in to add an organization member.");
+        return;
+      }
+
+      // Send person information and authentication token
+      const result = await organizationService.createPerson(
+        firstName.value,
+        lastName.value,
+        role.value,
+        token
+      );
+
+      // Show errors returned by the service
+      if (!result.success) {
+        firstName.setMessage(result.errors?.firstName ?? "");
+        role.setMessage(result.errors?.role ?? "");
+        return;
+      }
+
+      // Clear the inputs after adding a person
+      firstName.reset();
+      lastName.reset();
+      role.reset();
+
+      // Update the Organization page
+      onPersonAdded();
+    } catch {
+      role.setMessage("Unable to add organization member.");
     }
-
-    // Clear the inputs after adding a person
-    firstName.reset();
-    lastName.reset();
-    role.reset();
-
-    // Update the Organization page
-    onPersonAdded();
   };
 
   return {

@@ -1,6 +1,6 @@
 import type { Role } from "../types";
 
-const API_URL = "http://localhost:3001/api/organization";
+const API_URL = `${import.meta.env.VITE_API_URL}/api/organization`;
 
 export const organizationRepo = {
   // Get all organization members from the back-end
@@ -14,12 +14,13 @@ export const organizationRepo = {
     return response.json();
   },
 
-  // Add a new organization member through the back-end
-  async create(person: Role): Promise<Role> {
+  // Add an organization member using Clerk authentication
+  async create(person: Role, token: string): Promise<Role> {
     const response = await fetch(API_URL, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify(person),
     });
@@ -31,6 +32,7 @@ export const organizationRepo = {
         result.errors?.firstName ||
         result.errors?.role ||
         result.errors?.general ||
+        result.message ||
         "Failed to create organization member."
       );
     }

@@ -16,11 +16,12 @@ export const organizationService = {
     return organizationRepo.getAll();
   },
 
-  // Validate and create a new organization member
+  // Validate and create an authenticated organization member
   async createPerson(
     firstName: string,
     lastName: string,
-    role: string
+    role: string,
+    token: string
   ): Promise<CreateRoleResult> {
     const errors: NonNullable<CreateRoleResult["errors"]> = {};
 
@@ -40,11 +41,14 @@ export const organizationService = {
     }
 
     try {
-      const person = await organizationRepo.create({
-        firstName: firstName.trim(),
-        lastName: lastName.trim(),
-        role: role.trim(),
-      });
+      const person = await organizationRepo.create(
+        {
+          firstName: firstName.trim(),
+          lastName: lastName.trim(),
+          role: role.trim(),
+        },
+        token
+      );
 
       return {
         success: true,

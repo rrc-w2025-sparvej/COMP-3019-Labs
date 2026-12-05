@@ -24,7 +24,8 @@ export type CreateEmployeeResult = {
 export const employeeService = {
   // Validate and create a new employee
   async createEmployee(
-    employeeData: CreateEmployeeInput
+    employeeData: CreateEmployeeInput,
+    token: string
   ): Promise<CreateEmployeeResult> {
     const errors: NonNullable<CreateEmployeeResult["errors"]> = {};
 
@@ -55,12 +56,15 @@ export const employeeService = {
     }
 
     try {
-      // Send employee information to the back-end
-      const employee = await employeeRepo.createEmployee({
-        firstName: employeeData.firstName.trim(),
-        lastName: employeeData.lastName.trim(),
-        departmentId: employeeData.departmentId,
-      });
+      // Send employee information and Clerk token
+      const employee = await employeeRepo.createEmployee(
+        {
+          firstName: employeeData.firstName.trim(),
+          lastName: employeeData.lastName.trim(),
+          departmentId: employeeData.departmentId,
+        },
+        token
+      );
 
       return {
         success: true,

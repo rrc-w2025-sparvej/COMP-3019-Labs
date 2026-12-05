@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { organizationService } from "../../services/organizationService";
 import OrganizationForm from "./OrganizationForm";
+import { Show, SignInButton } from "@clerk/react";
 import type { Role } from "../../types";
 import "./Organization.css";
 
@@ -33,11 +34,33 @@ function Organization() {
       <section className="organization">
         <h1>Organization</h1>
 
-        <OrganizationForm
-          onPersonAdded={() => {
-            void refreshOrganization();
-          }}
-        />
+        {/* Show form only to logged-in users */}
+        <Show when="signed-in">
+          <OrganizationForm
+            onPersonAdded={() => {
+              void refreshOrganization();
+            }}
+          />
+        </Show>
+
+        {/* Display login prompt to logged-out users */}
+        <Show when="signed-out">
+          <section
+            style={{
+              border: "1px solid #ccc",
+              padding: "20px",
+              borderRadius: "8px",
+              marginBottom: "20px",
+            }}
+          >
+            <h3>Add Organization Member</h3>
+            <p>Please sign in to add a new organization member.</p>
+
+            <SignInButton mode="modal">
+              <button>Sign In</button>
+            </SignInButton>
+          </section>
+        </Show>
 
         {loading && <p>Loading organization members...</p>}
 
