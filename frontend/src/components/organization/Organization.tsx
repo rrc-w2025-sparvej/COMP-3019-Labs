@@ -3,7 +3,7 @@ import { organizationService } from "../../services/organizationService";
 import OrganizationForm from "./OrganizationForm";
 import { Show, SignInButton } from "@clerk/react";
 import type { Role } from "../../types";
-import "./Organization.css";
+import "./organization.css";
 
 function Organization() {
   const [roles, setRoles] = useState<Role[]>([]);
