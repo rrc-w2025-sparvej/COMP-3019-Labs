@@ -1,43 +1,41 @@
-import { useEffect, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import EmployeeForm from "./EmployeeForm";
 import { employeeService } from "../../services/employeeService";
 import { Show, SignInButton } from "@clerk/react";
-import type {
-  Employee,
-  Department,
-} from "../../repositories/employeeRepo";
 
 function EmployeeDirectory() {
-  const [employees, setEmployees] = useState<Employee[]>([]);
-  const [departments, setDepartments] = useState<Department[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const queryClient = useQueryClient();
 
-  // Load employees and departments from the back-end
-  const loadData = async () => {
-    try {
-      setError("");
+  // Fetch and cache employees
+  const {
+    data: employees = [],
+    isPending: employeesLoading,
+    isError: employeesError,
+  } = useQuery({
+    queryKey: ["employees"],
+    queryFn: () => employeeService.getEmployees(),
+    staleTime: 60000,
+  });
 
-      const [employeeData, departmentData] = await Promise.all([
-        employeeService.getEmployees(),
-        employeeService.getDepartments(),
-      ]);
+  // Fetch and cache departments
+  const {
+    data: departments = [],
+    isPending: departmentsLoading,
+    isError: departmentsError,
+  } = useQuery({
+    queryKey: ["departments"],
+    queryFn: () => employeeService.getDepartments(),
+    staleTime: 60000,
+  });
 
-      setEmployees(employeeData);
-      setDepartments(departmentData);
-    } catch {
-      setError("Unable to load employee data.");
-    } finally {
-      setLoading(false);
-    }
-  };
+  const loading = employeesLoading || departmentsLoading;
+  const error = employeesError || departmentsError;
 
-  useEffect(() => {
-    void loadData();
-  }, []);
-
+  // Refresh employee data after adding an employee
   const refreshEmployees = () => {
-    void loadData();
+    void queryClient.invalidateQueries({
+      queryKey: ["employees"],
+    });
   };
 
   return (
@@ -70,9 +68,12 @@ function EmployeeDirectory() {
 
       {loading && <p>Loading employees...</p>}
 
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <p role="alert">Unable to load employee data.</p>
+      )}
 
       {!loading &&
+        !error &&
         departments.map((department) => {
           const departmentEmployees = employees.filter(
             (employee) =>

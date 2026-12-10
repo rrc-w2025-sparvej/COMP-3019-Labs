@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { FormEvent } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@clerk/react";
 import { useFormInput } from "../../hooks/useFormInput";
 import { employeeService } from "../../services/employeeService";
-import type { Department } from "../../repositories/employeeRepo";
 
 type EmployeeFormProps = {
   onEmployeeAdded: () => void;
@@ -16,26 +16,19 @@ function EmployeeForm({ onEmployeeAdded }: EmployeeFormProps) {
   const lastName = useFormInput("");
   const department = useFormInput("");
 
-  const [departments, setDepartments] = useState<Department[]>([]);
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
-  // Load departments from the Express back-end
-  useEffect(() => {
-    const loadDepartments = async () => {
-      try {
-        const data = await employeeService.getDepartments();
-        setDepartments(data);
-      } catch {
-        setError("Unable to load departments.");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    void loadDepartments();
-  }, []);
+  // Reuse cached department data
+  const {
+    data: departments = [],
+    isPending: loading,
+    isError: departmentsError,
+  } = useQuery({
+    queryKey: ["departments"],
+    queryFn: () => employeeService.getDepartments(),
+    staleTime: 60000,
+  });
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -109,6 +102,10 @@ function EmployeeForm({ onEmployeeAdded }: EmployeeFormProps) {
 
       {error && <p role="alert">{error}</p>}
 
+      {departmentsError && (
+        <p role="alert">Unable to load departments.</p>
+      )}
+
       <div>
         <label htmlFor="firstName">First Name: </label>
         <input
@@ -140,7 +137,7 @@ function EmployeeForm({ onEmployeeAdded }: EmployeeFormProps) {
           id="department"
           value={department.value}
           onChange={(event) => department.setValue(event.target.value)}
-          disabled={loading}
+          disabled={loading || departmentsError}
         >
           <option value="">
             {loading ? "Loading departments..." : "Select a department"}
@@ -156,7 +153,10 @@ function EmployeeForm({ onEmployeeAdded }: EmployeeFormProps) {
         {department.message && <p>{department.message}</p>}
       </div>
 
-      <button type="submit" disabled={loading || submitting}>
+      <button
+        type="submit"
+        disabled={loading || submitting || departmentsError}
+      >
         {submitting ? "Adding..." : "Add Employee"}
       </button>
     </form>

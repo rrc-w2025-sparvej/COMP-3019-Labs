@@ -1,33 +1,29 @@
-import { useEffect, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { organizationService } from "../../services/organizationService";
 import OrganizationForm from "./OrganizationForm";
 import { Show, SignInButton } from "@clerk/react";
-import type { Role } from "../../types";
 import "./organization.css";
 
 function Organization() {
-  const [roles, setRoles] = useState<Role[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const queryClient = useQueryClient();
 
-  // Retrieve organization members from the back-end
-  const refreshOrganization = async () => {
-    try {
-      setError("");
+  // Fetch and cache organization members
+  const {
+    data: roles = [],
+    isPending: loading,
+    isError: error,
+  } = useQuery({
+    queryKey: ["organization"],
+    queryFn: () => organizationService.getAll(),
+    staleTime: 60000,
+  });
 
-      const people = await organizationService.getAll();
-      setRoles(people);
-    } catch {
-      setError("Unable to load organization members.");
-    } finally {
-      setLoading(false);
-    }
+  // Refresh organization data after adding a member
+  const refreshOrganization = () => {
+    void queryClient.invalidateQueries({
+      queryKey: ["organization"],
+    });
   };
-
-  // Load organization members when the page opens
-  useEffect(() => {
-    void refreshOrganization();
-  }, []);
 
   return (
     <main>
@@ -37,9 +33,7 @@ function Organization() {
         {/* Show form only to logged-in users */}
         <Show when="signed-in">
           <OrganizationForm
-            onPersonAdded={() => {
-              void refreshOrganization();
-            }}
+            onPersonAdded={refreshOrganization}
           />
         </Show>
 
@@ -64,7 +58,11 @@ function Organization() {
 
         {loading && <p>Loading organization members...</p>}
 
-        {error && <p role="alert">{error}</p>}
+        {error && (
+          <p role="alert">
+            Unable to load organization members.
+          </p>
+        )}
 
         <div className="organization-list">
           {roles.map((person) => (
